@@ -1,0 +1,200 @@
+name: flowforge
+
+# ---------------------------------------------------------------------------
+# FlowForge local stack.
+#
+#   docker compose up -d                -> infra only (postgres, nats, redis, minio, mailpit, mock-sink)
+#   docker compose --profile app up -d  -> infra + api-engine + web studio (fully containerised)
+#
+# Default is infra-only so a developer can run the Rust service natively
+# (`cargo run`) with hot reload and still get every dependency in one command.
+# ---------------------------------------------------------------------------
+
+x-logging: &default-logging
+    driver: json-file
+    options:
+        max-size: "10m"
+        max-file: "3"
+
+services:
+    postgres:
+        image: postgres:16-alpine
+        container_name: flowforge-postgres
+        environment:
+            POSTGRES_USER: flowforge
+            POSTGRES_PASSWORD: flowforge
+            POSTGRES_DB: flowforge
+            # Deterministic collation so indexes behave identically on every host.
+            POSTGRES_INITDB_ARGS: "--locale=C"
+        command:
+            - postgres
+            - -c
+            - max_connections=200
+            - -c
+            - shared_buffers=256MB
+            - -c
+            - log_min_duration_statement=250
+        ports:
+            - "5432:5432"
+        volumes:
+            - pgdata:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U flowforge -d flowforge"]
+            interval: 3s
+            timeout: 3s
+            retries: 20
+        logging: *default-logging
+
+    nats:
+        image: nats:2.10-alpine
+        container_name: flowforge-nats
+        command:
+            - "-js" # JetStream enabled
+            - "-m"
+            - "8222" # monitoring / stream inspection
+            - "--store_dir"
+            - "/data"
+        ports:
+            - "4222:4222"
+            - "8222:8222"
+        volumes:
+            - natsdata:/data
+        healthcheck:
+            test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8222/healthz >/dev/null 2>&1 || exit 1"]
+            interval: 3s
+            timeout: 3s
+            retries: 20
+        logging: *default-logging
+
+    redis:
+        image: redis:7-alpine
+        container_name: flowforge-redis
+        command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+        ports:
+            - "6379:6379"
+        volumes:
+            - redisdata:/data
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 3s
+            timeout: 3s
+            retries: 20
+        logging: *default-logging
+
+    # S3-compatible object storage. The bucket is created by the API service on
+    # boot (idempotent), so there is no fragile one-shot init container here.
+    minio:
+        image: bitnamilegacy/minio:latest
+        container_name: flowforge-minio
+        command: server /bitnami/minio/data --console-address ":9001"
+        environment:
+            MINIO_ROOT_USER: minioadmin
+            MINIO_ROOT_PASSWORD: minioadmin
+            MINIO_DEFAULT_BUCKETS: flowforge-payloads
+        ports:
+            - "9000:9000" # S3 API
+            - "9001:9001" # console
+        volumes:
+            - miniodata:/bitnami/minio/data
+        healthcheck:
+            test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live || exit 1"]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+        logging: *default-logging
+
+    # Local SMTP sink. Nothing leaves the machine.
+    #   SMTP  -> localhost:1025
+    #   UI    -> http://localhost:8025
+    mailpit:
+        image: axllent/mailpit:latest
+        container_name: flowforge-mailpit
+        environment:
+            MP_SMTP_AUTH_ACCEPT_ANY: 1
+            MP_SMTP_AUTH_ALLOW_INSECURE: 1
+            MP_MAX_MESSAGES: 500
+        ports:
+            - "1025:1025"
+            - "8025:8025"
+        logging: *default-logging
+
+    # Combined mock of Slack + failing third-party API.
+    # See shared/mock-sink/server.js for the fault-injection control plane.
+    mock-sink:
+        image: node:22-alpine
+        container_name: flowforge-mock-sink
+        working_dir: /app
+        command: ["node", "server.js"]
+        environment:
+            PORT: "8090"
+            NODE_ENV: production
+        volumes:
+            - ../shared/mock-sink:/app:ro
+        ports:
+            - "8090:8090"
+        healthcheck:
+            test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1:8090/healthz >/dev/null 2>&1 || exit 1"]
+            interval: 3s
+            timeout: 3s
+            retries: 20
+        logging: *default-logging
+
+    # ---------------------------------------------------------------------------
+    # Optional: the Rust engine inside the compose network.
+    # Skipped by default; enable with `--profile app`.
+    # ---------------------------------------------------------------------------
+    api-engine:
+        profiles: ["app"]
+        build:
+            context: ../backend/api-engine
+            dockerfile: Dockerfile
+        container_name: flowforge-api
+        env_file:
+            - ../.env
+        environment:
+            APP_ENV: docker
+            DATABASE_URL: postgres://flowforge:flowforge@postgres:5432/flowforge
+            NATS_URL: nats://nats:4222
+            REDIS_URL: redis://redis:6379
+            S3_ENDPOINT: http://minio:9000
+            SMTP_HOST: mailpit
+            SMTP_PORT: "1025"
+            BIND_ADDR: 0.0.0.0:8080
+            # Inside the compose network the mock sinks are resolvable names.
+            SSRF_ALLOWED_HOSTS: mock-sink,mailpit,api-engine
+        ports:
+            - "8080:8080"
+        depends_on:
+            postgres:
+                condition: service_healthy
+            nats:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+            mock-sink:
+                condition: service_healthy
+        logging: *default-logging
+
+    web:
+        profiles: ["app"]
+        image: node:22-alpine
+        container_name: flowforge-web
+        working_dir: /app
+        command: ["sh", "-c", "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"]
+        environment:
+            VITE_API_BASE: http://localhost:8080
+        volumes:
+            - ../frontend/web:/app
+            - webnode:/app/node_modules
+        ports:
+            - "5173:5173"
+        depends_on:
+            - api-engine
+        logging: *default-logging
+
+volumes:
+    pgdata:
+    natsdata:
+    redisdata:
+    miniodata:
+    webnode:

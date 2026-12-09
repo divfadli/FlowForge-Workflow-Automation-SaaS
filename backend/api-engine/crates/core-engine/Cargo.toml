@@ -1,0 +1,58 @@
+[package]
+name = "core-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "FlowForge core engine: API gateway, DAG scheduler, worker pool, connectors, security."
+
+[[bin]]
+name = "flowforge-api"
+path = "src/main.rs"
+
+[lib]
+name = "core_engine"
+path = "src/lib.rs"
+
+[dependencies]
+# web / async
+axum.workspace = true
+tokio.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+futures.workspace = true
+
+# data
+sqlx.workspace = true
+redis.workspace = true
+
+# messaging
+async-nats.workspace = true
+
+# serde / validation
+serde.workspace = true
+serde_json.workspace = true
+
+# security
+aes-gcm.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hex.workspace = true
+base64.workspace = true
+subtle.workspace = true
+rand.workspace = true
+
+# egress
+reqwest.workspace = true
+url.workspace = true
+
+# misc
+uuid.workspace = true
+chrono.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+dotenvy.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

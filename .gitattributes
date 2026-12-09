@@ -1,0 +1,21 @@
+# Normalise line endings so the repo is checkout-able on any OS.
+#
+# Shell scripts and the container-mounted mock sink MUST stay LF: bash breaks on
+# CRLF shebangs, and the Node mock sink is bind-mounted into a Linux container.
+* text=auto eol=lf
+
+*.sh    text eol=lf
+*.js    text eol=lf
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.py    text eol=lf
+*.sql   text eol=lf
+*.rs    text eol=lf
+*.toml  text eol=lf
+*.yml   text eol=lf
+*.json  text eol=lf
+*.md    text eol=lf
+
+# Windows-only scripts, if any are added later, should keep CRLF.
+*.bat   text eol=crlf
+*.cmd   text eol=crlf

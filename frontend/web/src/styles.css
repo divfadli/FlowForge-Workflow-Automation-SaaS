@@ -1,0 +1,700 @@
+/* ==========================================================================
+   FlowForge Studio — dark operator UI.
+   Layout is a fixed three-band grid (header / main / timeline) so the canvas
+   never jumps when the inspector opens.
+   ========================================================================== */
+
+:root {
+    --bg: #070b14;
+    --bg-panel: #0d1422;
+    --bg-panel-2: #111a2c;
+    --border: #1e293b;
+    --border-strong: #2c3d56;
+    --text: #e2e8f0;
+    --text-dim: #8b9bb4;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --err: #ef4444;
+    --dlq: #a855f7;
+    --radius: 8px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.ff-app {
+    display: grid;
+    grid-template-rows: 60px auto minmax(0, 1fr) 260px 28px;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* --- header -------------------------------------------------------------- */
+.ff-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 0 16px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+}
+
+.ff-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.ff-logo {
+    color: var(--accent);
+    font-size: 20px;
+    line-height: 1;
+}
+.ff-brand__name {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+.ff-brand__sub {
+    color: var(--text-dim);
+    font-size: 11px;
+}
+
+.ff-header__controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ff-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.ff-field > span {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.ff-field input,
+.ff-field select {
+    min-width: 190px;
+    padding: 6px 9px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: var(--mono);
+}
+.ff-field input:focus,
+.ff-field select:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+}
+
+/* --- buttons ------------------------------------------------------------- */
+.ff-btn {
+    padding: 7px 13px;
+    color: var(--text);
+    background: var(--bg-panel-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+}
+.ff-btn:hover:not(:disabled) {
+    background: #1a2740;
+    border-color: var(--accent);
+}
+.ff-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.ff-btn--accent {
+    background: #0e7490;
+    border-color: #0891b2;
+    font-weight: 600;
+}
+.ff-btn--accent:hover:not(:disabled) {
+    background: #0e8fae;
+}
+.ff-btn--ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-dim);
+}
+.ff-btn--ghost:hover:not(:disabled) {
+    background: var(--bg-panel-2);
+    color: var(--text);
+}
+.ff-btn--sm {
+    padding: 4px 9px;
+    font-size: 11px;
+}
+
+/* --- banner -------------------------------------------------------------- */
+.ff-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 16px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+}
+.ff-banner--info {
+    background: #0c2d3d;
+    color: #7dd3fc;
+}
+.ff-banner--error {
+    background: #3b1116;
+    color: #fca5a5;
+}
+
+/* --- main 3-column band -------------------------------------------------- */
+.ff-main {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 340px;
+    min-height: 0;
+    border-bottom: 1px solid var(--border);
+}
+.ff-main:has(.ff-inspector--empty) {
+    grid-template-columns: 190px minmax(0, 1fr) 300px;
+}
+
+/* --- palette ------------------------------------------------------------- */
+.ff-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    overflow-y: auto;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+}
+.ff-palette h3 {
+    margin: 0 0 2px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-dim);
+}
+.ff-palette__item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    background: var(--bg-panel-2);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: grab;
+    user-select: none;
+}
+.ff-palette__item:hover {
+    border-color: var(--accent);
+    background: #16233a;
+}
+.ff-palette__item:active {
+    cursor: grabbing;
+}
+.ff-palette__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+.ff-palette__tools {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+}
+
+/* --- canvas -------------------------------------------------------------- */
+.ff-canvas {
+    position: relative;
+    min-height: 0;
+    background: var(--bg);
+}
+.ff-canvas .react-flow__edge-path {
+    stroke: #3b5170;
+}
+.ff-canvas .react-flow__edge.selected .react-flow__edge-path {
+    stroke: var(--accent);
+}
+.ff-canvas .react-flow__controls button {
+    background: var(--bg-panel-2);
+    border-bottom: 1px solid var(--border);
+    fill: var(--text);
+}
+.ff-canvas .react-flow__controls button:hover {
+    background: #1a2740;
+}
+
+.ff-trace {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    background: rgba(13, 20, 34, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+}
+.ff-trace__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+}
+.ff-trace--open .ff-trace__dot {
+    background: var(--ok);
+    box-shadow: 0 0 6px var(--ok);
+}
+.ff-trace--connecting .ff-trace__dot {
+    background: var(--warn);
+    animation: ff-blink 1s infinite;
+}
+.ff-trace--closed .ff-trace__dot {
+    background: var(--err);
+}
+
+/* --- nodes --------------------------------------------------------------- */
+.ff-node {
+    min-width: 168px;
+    background: var(--bg-panel);
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    font-size: 12px;
+    overflow: hidden;
+}
+.ff-node--selected {
+    border-color: var(--accent) !important;
+}
+.ff-node--pulse {
+    animation: ff-pulse 1.4s ease-in-out infinite;
+}
+
+.ff-node__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    font-weight: 600;
+    font-size: 11.5px;
+    color: #04101f;
+}
+.ff-node__badge {
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #04101f;
+    white-space: nowrap;
+}
+.ff-node__body {
+    padding: 7px 9px;
+}
+.ff-node__type {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+}
+.ff-node__meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 3px;
+    font-size: 10px;
+    color: var(--text-dim);
+}
+.ff-node__attempt {
+    color: var(--warn);
+}
+.ff-node__error {
+    color: var(--err);
+    font-family: var(--mono);
+    font-size: 9.5px;
+}
+.ff-node__dur {
+    color: var(--ok);
+    font-family: var(--mono);
+}
+
+.ff-handle {
+    width: 8px;
+    height: 8px;
+    background: #64748b;
+    border: 1.5px solid var(--bg);
+}
+.ff-handle--true {
+    background: var(--ok);
+}
+.ff-handle--false {
+    background: var(--err);
+}
+
+.ff-branch-label {
+    position: absolute;
+    right: 14px;
+    font-size: 9px;
+    font-weight: 700;
+    pointer-events: none;
+}
+.ff-branch-label--true {
+    top: 26%;
+    color: var(--ok);
+}
+.ff-branch-label--false {
+    top: 61%;
+    color: var(--err);
+}
+
+/* --- inspector ----------------------------------------------------------- */
+.ff-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    overflow-y: auto;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+}
+.ff-inspector--empty {
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: var(--text-dim);
+    text-align: center;
+}
+
+.ff-inspector__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+}
+.ff-inspector__head h2 {
+    margin: 2px 0;
+    font-size: 14px;
+}
+.ff-inspector__eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+.ff-inspector__id {
+    font-size: 10px;
+    color: var(--text-dim);
+}
+
+.ff-section {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+}
+.ff-section h3 {
+    margin: 0 0 7px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-dim);
+}
+
+.ff-kv {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 3px 10px;
+    margin: 0;
+    font-size: 11.5px;
+}
+.ff-kv dt {
+    color: var(--text-dim);
+}
+.ff-kv dd {
+    margin: 0;
+    font-family: var(--mono);
+}
+
+.ff-code {
+    width: 100%;
+    padding: 8px;
+    color: #a5d6ff;
+    background: var(--bg);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    resize: vertical;
+}
+.ff-code:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+}
+.ff-section .ff-btn {
+    margin-top: 7px;
+    width: 100%;
+}
+
+.ff-pre {
+    max-height: 220px;
+    margin: 7px 0 0;
+    padding: 8px;
+    overflow: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    line-height: 1.5;
+    color: #9fb4cf;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.ff-pre--tight {
+    max-height: 110px;
+    margin: 0;
+}
+.ff-pre--error {
+    border-color: #7f1d1d;
+    color: #fca5a5;
+}
+
+/* --- timeline ------------------------------------------------------------ */
+.ff-timeline {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr) 320px;
+    min-height: 0;
+    background: var(--bg-panel);
+}
+.ff-timeline__col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+}
+.ff-timeline__col:last-child {
+    border-right: none;
+}
+.ff-timeline__col--wide {
+    overflow-y: auto;
+}
+
+.ff-timeline__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+}
+.ff-timeline__head h3 {
+    margin: 0;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-dim);
+}
+
+.ff-list {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    list-style: none;
+}
+.ff-list__item {
+    padding: 7px 9px;
+    margin-bottom: 4px;
+    background: var(--bg-panel-2);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
+}
+.ff-list__item:hover {
+    border-color: var(--border-strong);
+}
+.ff-list__item.is-active {
+    border-color: var(--accent);
+    background: #14263c;
+}
+.ff-list__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.ff-list__sub {
+    margin-top: 3px;
+    color: var(--text-dim);
+    font-size: 11px;
+}
+.ff-tag {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #4c1d95;
+    color: #ddd6fe;
+    font-size: 9px;
+    text-transform: uppercase;
+}
+
+.ff-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+}
+.ff-table th {
+    position: sticky;
+    top: 0;
+    padding: 7px 10px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+}
+.ff-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #16202f;
+    vertical-align: top;
+}
+.ff-table tr:hover td {
+    background: #101a2a;
+}
+.ff-cell-json {
+    max-width: 320px;
+}
+
+/* --- status pills -------------------------------------------------------- */
+.ff-pill {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+.ff-pill--idle {
+    background: #1e293b;
+    color: #94a3b8;
+}
+.ff-pill--run {
+    background: #1e3a8a;
+    color: #93c5fd;
+}
+.ff-pill--ok {
+    background: #14532d;
+    color: #86efac;
+}
+.ff-pill--warn {
+    background: #78350f;
+    color: #fcd34d;
+}
+.ff-pill--err {
+    background: #7f1d1d;
+    color: #fca5a5;
+}
+.ff-pill--dlq {
+    background: #4c1d95;
+    color: #ddd6fe;
+}
+
+/* --- footer -------------------------------------------------------------- */
+.ff-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    background: var(--bg-panel);
+    border-top: 1px solid var(--border);
+}
+
+/* --- utilities ----------------------------------------------------------- */
+.ff-muted {
+    color: var(--text-dim);
+}
+.ff-error {
+    color: var(--err);
+}
+.ff-mono {
+    font-family: var(--mono);
+}
+.ff-small {
+    font-size: 10.5px;
+}
+
+/* --- animation ----------------------------------------------------------- */
+@keyframes ff-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+    }
+    50% {
+        box-shadow: 0 0 0 5px rgba(56, 189, 248, 0);
+    }
+}
+@keyframes ff-blink {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.25;
+    }
+}
+
+/* Scrollbars, dark. */
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+    background: #263449;
+    border-radius: 5px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #33465f;
+}
