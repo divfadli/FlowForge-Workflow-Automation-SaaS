@@ -33,3 +33,6 @@ Thumbs.db
 # --- local scratch ---------------------------------------------------------
 /tmp/
 *.tmp
+
+# Requirements documents (kept locally, not published)
+*Requirements Document*FlowForge.pdf
